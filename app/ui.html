@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="grove-token" content="__GROVE_TOKEN__">
+<title>A Grove</title>
+<script>(function(){try{var t=localStorage.getItem('grove.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('grove.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
+<style>
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#0b0d0e;--rail:#101213;--surface:#141718;--card:#1a1d1f;--raise:#222629;
+  --border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.17);
+  --text:#eaeeec;--muted:#98a29d;
+  --sage:#5ea87e;--sage-soft:rgba(94,168,126,.14);
+  --amber:#d8a24a;--amber-soft:rgba(216,162,74,.14);
+  --danger:#ee8a7a;--on-accent:#0b0d0e;--focus:#9ad9b4;--scrim:rgba(0,0,0,.62);
+  --shadow:0 18px 50px rgba(0,0,0,.55);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --canvas:#f6f5f0;--rail:#eeede6;--surface:#faf9f6;--card:#ffffff;--raise:#f0efe9;
+  --border:rgba(0,0,0,.10);--border-strong:rgba(0,0,0,.20);
+  --text:#1b2320;--muted:#4f5a55;
+  --sage:#286845;--sage-soft:rgba(40,104,69,.10);
+  --amber:#8a5812;--amber-soft:rgba(138,88,18,.10);
+  --danger:#a3352a;--on-accent:#ffffff;--focus:#1f5d3c;--scrim:rgba(24,22,18,.42);
+  --shadow:0 16px 40px rgba(30,25,18,.18);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scrollbar-gutter:stable;height:100%;background:var(--canvas);color:var(--text);
+  font:400 .9375rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--text)}
+button,input,textarea,select{font:inherit;color:inherit}
+code,.mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;font-size:.82rem}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.app{display:grid;height:100vh;grid-template-rows:minmax(0,1fr);
+  grid-template-columns:clamp(210px,14.5rem,22vw) minmax(0,1fr) clamp(320px,38%,540px)}
+.app.no-ctx{grid-template-columns:clamp(210px,14.5rem,22vw) minmax(0,1fr)}
+.app.no-ctx .ctx{display:none}
+.rail,.feed-scroll,.ctx-scroll,.modal-b{overflow-y:auto;scrollbar-gutter:stable;min-height:0}
+
+/* left sidebar: identical calm rhythm + 1 extra button (+ Tenders) */
+.rail{background:var(--rail);border-right:1px solid var(--border);padding:.75rem .6rem .7rem;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:.55rem;padding:.2rem .45rem .65rem}
+.mark{color:var(--amber);font-size:1.1rem;line-height:1}
+.brand-name{font-weight:650;font-size:.9375rem;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-list{display:grid;gap:.14rem;margin-bottom:.65rem}
+.rail-btn{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;background:transparent;border:1px solid transparent;
+  border-radius:8px;padding:.44rem .55rem;font-size:.875rem;color:var(--text);cursor:pointer}
+.rail-btn:hover{background:var(--card)}
+.rail-btn.on{background:var(--card);border-color:var(--border);font-weight:600}
+.rail-btn.muted{color:var(--muted)}
+.rail-btn.muted:hover{color:var(--text)}
+.rail-btn .ic{width:1.1rem;text-align:center;color:var(--muted);flex:none}
+.rail-btn.on .ic{color:var(--sage)}
+.rail-btn .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.rail-btn .cnt{font-size:.76rem;color:var(--muted)}
+.rail-h{font-size:.74rem;font-weight:600;color:var(--muted);padding:.4rem .55rem .2rem}
+.rail-foot{margin-top:auto;padding-top:.55rem;border-top:1px solid var(--border)}
+
+/* center chat area */
+.main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:var(--canvas)}
+.main.blank{grid-template-rows:minmax(0,1fr)}
+.feed-scroll{padding:1.8rem 1.8rem 1.4rem}
+.main.blank .feed-scroll{display:grid;place-items:center}
+
+.seed-blank{width:min(40rem,100%);margin:auto;text-align:center}
+.seed-blank h1{font-size:1.65rem;font-weight:650;letter-spacing:-.02em;margin:0 0 1.15rem}
+
+.chat-bar{display:flex;align-items:center;gap:.4rem;padding:.45rem .55rem;border-radius:16px;
+  background:var(--card);border:1px solid var(--border-strong);text-align:left}
+.chat-bar:focus-within{border-color:var(--sage)}
+.chat-bar input[type=text]{border:0;background:transparent;padding:.38rem .25rem;font-size:.9375rem;flex:1;min-width:0;outline:none}
+.chat-bar input[type=text]::placeholder{color:var(--muted)}
+.chat-ic{width:2rem;height:2rem;border-radius:9px;border:0;background:transparent;color:var(--muted);
+  display:grid;place-items:center;cursor:pointer;font-size:1.05rem;flex:none}
+.chat-ic:hover{background:var(--surface);color:var(--text)}
+.model-sel{max-width:12rem;font-size:.78rem;color:var(--muted);background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:.28rem .45rem;cursor:pointer}
+.model-sel:hover{color:var(--text);border-color:var(--border-strong)}
+
+.thread{width:min(40rem,100%);margin:0 auto;display:grid;gap:1.15rem}
+.msg-u{justify-self:end;max-width:85%;background:var(--card);border:1px solid var(--border);
+  border-radius:16px 16px 4px 16px;padding:.62rem .92rem;white-space:pre-wrap;word-break:break-word}
+.msg-a{line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg-meta{font-size:.75rem;color:var(--muted);margin-bottom:.25rem}
+.dock{padding:.75rem 1.8rem 1.15rem;border-top:1px solid var(--border);background:var(--canvas)}
+.dock .chat-bar{width:min(40rem,100%);margin:0 auto}
+
+/* right context pane */
+.ctx{background:var(--surface);border-left:1px solid var(--border);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.ctx-h{display:flex;align-items:center;gap:.3rem;padding:.6rem .85rem;border-bottom:1px solid var(--border);background:var(--rail);overflow-x:auto;white-space:nowrap}
+.ctx-tab{border:0;background:transparent;color:var(--muted);padding:.3rem .6rem;border-radius:8px;font-size:.82rem;font-weight:550;cursor:pointer}
+.ctx-tab:hover{color:var(--text)}
+.ctx-tab.on{background:var(--card);color:var(--text)}
+.ctx-scroll{padding:1rem}
+
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.42rem .75rem;border-radius:9px;
+  border:1px solid var(--border-strong);background:var(--card);color:var(--text);font-size:.84rem;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--sage)}
+.btn.primary{background:var(--sage);color:var(--on-accent);border-color:transparent;font-weight:650}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--card);color:var(--text)}
+.btn.sm{padding:.28rem .58rem;font-size:.8rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.tiny{font-size:.78rem}
+.badge{display:inline-flex;align-items:center;padding:.1rem .48rem;border-radius:999px;font-size:.74rem;font-weight:600;border:1px solid var(--border-strong);color:var(--muted)}
+.badge.ok{color:var(--sage);border-color:var(--sage)}
+.badge.warn{color:var(--amber);border-color:var(--amber)}
+.badge.bad{color:var(--danger);border-color:var(--danger)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.85rem .95rem;margin-bottom:.8rem}
+.card h3{margin:0 0 .35rem;font-size:.93rem}
+.callout{border:1px solid var(--amber);background:var(--amber-soft);border-radius:11px;padding:.65rem .8rem;margin-bottom:.8rem;font-size:.84rem}
+.callout.ok{border-color:var(--sage);background:var(--sage-soft)}
+input.in,textarea.in,select.in{width:100%;background:var(--surface);border:1px solid var(--border-strong);border-radius:9px;padding:.45rem .6rem;font-size:.86rem}
+textarea.in{resize:vertical;line-height:1.45}
+
+.seg{display:inline-flex;background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:.22rem .55rem;border-radius:6px;font-size:.76rem;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text)}
+
+table.ft{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.82rem}
+table.ft th,table.ft td{text-align:left;padding:.42rem .45rem;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.ft th{color:var(--muted);font-size:.75rem}
+table.ft tr.click{cursor:pointer}
+table.ft tr.click:hover td{background:var(--surface)}
+
+.stage{background:#090b0c;border:1px solid var(--border);border-radius:10px;padding:.45rem}
+.stage canvas{max-width:100%;height:auto;display:block;border-radius:6px;cursor:crosshair;touch-action:none}
+
+.opt{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.5rem;align-items:center;padding:.42rem .5rem;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:.45rem}
+.opt.on{border-color:var(--sage);background:var(--sage-soft)}
+.opt button{width:2rem;height:2rem;border-radius:7px;border:1px solid var(--border-strong);background:var(--card);font-family:ui-monospace,Consolas,monospace;font-weight:700;cursor:pointer}
+.opt.on button{background:var(--sage);color:var(--on-accent);border-color:transparent}
+.opt input{border:0;background:transparent;width:100%;font-size:.85rem;outline:none}
+pre.code{margin:.45rem 0 0;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:.6rem;
+  font-size:.78rem;overflow:auto;scrollbar-gutter:stable;max-height:15rem;white-space:pre-wrap;word-break:break-word}
+
+.scrim{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:40;padding:1rem}
+.modal{width:min(38rem,96vw);max-height:88vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  background:var(--card);border:1px solid var(--border-strong);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.modal-h{padding:.9rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-b{padding:1rem 1.1rem}
+.modal-f{padding:.75rem 1.1rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.addon-item{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:.75rem .85rem;
+  border:1px solid var(--border);border-radius:11px;background:var(--surface);margin-bottom:.55rem}
+.addon-item.on{border-color:var(--sage)}
+.set-sec{padding:.8rem 0;border-bottom:1px solid var(--border)}
+.set-sec:first-child{padding-top:0}
+.set-sec:last-child{border-bottom:0;padding-bottom:0}
+.key-grid{display:grid;gap:.5rem;margin-top:.5rem}
+.key-row{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:.5rem;align-items:center;font-size:.82rem}
+
+.toast{position:fixed;right:1rem;bottom:1rem;z-index:50;background:var(--raise);border:1px solid var(--border-strong);
+  border-left:3px solid var(--sage);border-radius:10px;padding:.55rem .85rem;font-size:.84rem;box-shadow:var(--shadow);max-width:24rem}
+
+@media (max-width:960px){
+  body{overflow:auto}
+  .app,.app.no-ctx{display:block;height:auto}
+  .rail{border-right:0;border-bottom:1px solid var(--border)}
+  .ctx{border-left:0;border-top:1px solid var(--border)}
+  .main,.main.blank{display:block}
+}
+</style>
+</head>
+<body>
+<div class="app no-ctx" id="app">
+  <nav class="rail" id="rail" aria-label="Grove sidebar"></nav>
+  <main class="main blank" id="main">
+    <div class="feed-scroll" id="feedScroll"></div>
+    <div class="dock" id="dock" style="display:none"></div>
+  </main>
+  <aside class="ctx" id="ctx" aria-label="Context pane"></aside>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+<input type="file" id="imgIn" accept="image/png,image/jpeg,image/webp" hidden>
+
+<script>
+'use strict';
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TOKEN = (document.querySelector('meta[name="grove-token"]') || {}).content || '';
+
+const ADDONS = [
+  { id: 'files', icon: '▤', name: 'Shared Files & CSV', desc: 'Read-only shared folders (CSV, Word, Markdown) with plain-code reconciliation and Cards / Table / Summary views.' },
+  { id: 'decisions', icon: '✎', name: 'Team Decisions & Receipts', desc: 'Sign a / b / c decisions with withheld rationale and verify every enrolled Tender\'s RFC-0001 Ed25519 packets.' },
+  { id: 'redact', icon: '▢', name: 'Screenshot Redactor', desc: 'Paint burn-in black boxes over sensitive fields before pasting into any cloud AI.' }
+];
+
+const S = {
+  grove: { id: '', name: 'My Grove', ring: 1, epoch: 'e0' },
+  dataDir: '',
+  localTenderId: '',
+  pubKey: '',
+  keyFingerprint: '',
+  tenders: [],
+  connectors: [],
+  enabledAddons: [],
+  seeds: [],
+  activeSeedId: null,
+  verification: { ok: true, total: 0, valid: 0, invalid: 0, packets: [] },
+  modelGroups: [],
+  selectedModel: { provider: 'offline', model: 'offline' },
+  keysMasked: {},
+  ollamaUrl: 'http://127.0.0.1:11434',
+  lmStudioUrl: 'http://127.0.0.1:1234',
+  busy: false,
+  showCtx: false,
+  ctxTab: 'files',
+  fileView: 'cards', // 'cards' | 'table' | 'summary'
+  filesList: [],
+  openFile: null,
+  recon: null,
+  imgData: null,
+  boxes: [],
+  burned: false,
+  dec: { question: '', a: '', b: '', c: '', chosen: null, rationale: '', withhold: true },
+  scale: parseInt(localStorage.getItem('grove.scale') || '100', 10) || 100
+};
+
+let drag = null;
+
+async function api(url, opts = {}) {
+  const headers = { 'X-Grove-Token': TOKEN, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) };
+  const r = await fetch(url, { ...opts, headers });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+function toast(msg) {
+  const r = $('#toastRoot');
+  r.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { r.innerHTML = ''; }, 3000);
+}
+
+function curSeed() { return S.seeds.find(x => x.id === S.activeSeedId) || null; }
+
+async function refreshState() {
+  const st = await api('/api/state');
+  S.grove = st.grove || S.grove;
+  S.dataDir = st.dataDir || '';
+  S.localTenderId = st.localTenderId || '';
+  S.pubKey = st.pubKey || '';
+  S.keyFingerprint = st.keyFingerprint || '';
+  S.tenders = st.tenders || [];
+  S.connectors = st.connectors || [];
+  S.enabledAddons = st.enabledAddons || [];
+  S.seeds = st.seeds || [];
+  S.verification = st.verification || S.verification;
+  S.selectedModel = st.selectedModel || { provider: 'offline', model: 'offline' };
+  S.keysMasked = st.keysMasked || {};
+  S.ollamaUrl = st.ollamaUrl || S.ollamaUrl;
+  S.lmStudioUrl = st.lmStudioUrl || S.lmStudioUrl;
+  document.title = S.grove.name || 'A Grove';
+  if (S.connectors.length) {
+    const f = await api('/api/files');
+    S.filesList = f.files || [];
+  }
+}
+
+async function refreshModels() {
+  const m = await api('/api/models');
+  S.modelGroups = m.groups || [];
+  if (S.selectedModel.provider === 'offline' && S.modelGroups.length) {
+    const firstLocal = S.modelGroups.find(g => g.local && g.models.length);
+    if (firstLocal) {
+      S.selectedModel = { provider: firstLocal.models[0].provider, model: firstLocal.models[0].model };
+      await api('/api/config', { method: 'POST', body: JSON.stringify({ selectedModel: S.selectedModel }) }).catch(() => {});
+    }
+  }
+}
+
+function modelSelectHtml() {
+  const curVal = `${S.selectedModel.provider}::${S.selectedModel.model}`;
+  const opts = [`<option value="offline::offline" ${curVal === 'offline::offline' ? 'selected' : ''}>Offline (plain code)</option>`];
+  for (const g of S.modelGroups) {
+    opts.push(`<optgroup label="${esc(g.name)}">` + g.models.map(m => {
+      const v = `${m.provider}::${m.model}`;
+      return `<option value="${esc(v)}" ${curVal === v ? 'selected' : ''}>${esc(m.label)}</option>`;
+    }).join('') + `</optgroup>`);
+  }
+  return `<select class="model-sel" data-act="pick-model" aria-label="Choose model">${opts.join('')}</select>`;
+}
+
+function chatBarHtml(id, ph) {
+  return `<div class="chat-bar">
+    <button type="button" class="chat-ic" data-act="attach-img" title="Attach screenshot to redact" aria-label="Attach screenshot">+</button>
+    <label class="sr" for="${id}">Message</label>
+    <input id="${id}" type="text" placeholder="${esc(ph)}" ${S.busy ? 'disabled' : ''}>
+    ${modelSelectHtml()}
+    <button type="button" class="chat-ic" data-act="send" data-in="${id}" aria-label="Send" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : '↵'}</button>
+  </div>`;
+}
+
+function renderRail() {
+  const enabled = ADDONS.filter(a => S.enabledAddons.includes(a.id));
+  const modelHint = S.selectedModel.provider === 'offline' ? 'Offline' : S.selectedModel.provider;
+  $('#rail').innerHTML = `
+    <div class="brand"><span class="mark" aria-hidden="true">❖</span><span class="brand-name">${esc(S.grove.name || 'My Grove')}</span></div>
+    <div class="rail-list">
+      <button class="rail-btn" data-act="new-seed"><span class="ic" aria-hidden="true">+</span><span class="lbl">New seed</span></button>
+      <button class="rail-btn muted" data-act="open-addons"><span class="ic" aria-hidden="true">⊕</span><span class="lbl">Add-ons</span>${enabled.length ? `<span class="cnt">${enabled.length}</span>` : ''}</button>
+      <button class="rail-btn muted" data-act="open-tenders"><span class="ic" aria-hidden="true">＋</span><span class="lbl">Tenders</span><span class="cnt">${S.tenders.length}</span></button>
+    </div>
+    ${enabled.length ? `<div class="rail-h">My Add-ons</div>
+      <div class="rail-list">${enabled.map(a => `<button class="rail-btn ${S.showCtx && S.ctxTab === a.id ? 'on' : 'muted'}" data-act="open-addon" data-id="${a.id}"><span class="ic" aria-hidden="true">${a.icon}</span><span class="lbl">${esc(a.name)}</span></button>`).join('')}</div>` : ''}
+    ${S.seeds.length ? `<div class="rail-h">Seeds</div>
+      <div class="rail-list">${S.seeds.slice(0, 15).map(sd => `<button class="rail-btn ${S.activeSeedId === sd.id ? 'on' : 'muted'}" data-act="sel-seed" data-id="${esc(sd.id)}" title="${esc(sd.title)}"><span class="lbl">${esc(sd.title)}</span></button>`).join('')}</div>` : ''}
+    <div class="rail-foot">
+      <button class="rail-btn muted" data-act="open-settings"><span class="ic" aria-hidden="true">⚙</span><span class="lbl">Settings</span><span class="cnt">${esc(modelHint)}</span></button>
+    </div>`;
+}
+
+function renderMain() {
+  const sd = curSeed();
+  const blank = !sd || !sd.msgs.length;
+  $('#main').classList.toggle('blank', blank);
+  $('#dock').style.display = blank ? 'none' : 'block';
+
+  if (blank) {
+    $('#feedScroll').innerHTML = `<div class="seed-blank">
+      <h1>Plant a seed</h1>
+      ${chatBarHtml('blankIn', 'Ask across your granted sources, start a decision, or paste a screenshot…')}
+    </div>`;
+  } else {
+    $('#feedScroll').innerHTML = `<div class="thread">
+      ${sd.msgs.map(m => m.role === 'user'
+        ? `<div class="msg-u">${esc(m.text)}</div>`
+        : `<div class="msg-a">${m.provider ? `<div class="msg-meta">${esc(m.provider)}</div>` : ''}${esc(m.text)}</div>`
+      ).join('')}
+      ${S.busy ? `<div class="msg-a muted">Working…</div>` : ''}
+    </div>`;
+    $('#dock').innerHTML = chatBarHtml('dockIn', 'Reply or ask a follow-up…');
+  }
+}
+
+function renderCtx() {
+  $('#app').classList.toggle('no-ctx', !S.showCtx);
+  if (!S.showCtx) { $('#ctx').innerHTML = ''; return; }
+  const tabs = ADDONS.filter(a => S.enabledAddons.includes(a.id) || a.id === S.ctxTab);
+  let body = '';
+
+  if (S.ctxTab === 'files') {
+    body = `<div class="card">
+      <h3>Shared Read-Only Sources</h3>
+      <p class="tiny muted">IT / Grove founder grants read-only folders. You choose how data is presented below.</p>
+      <div class="row" style="margin-top:.55rem">
+        <input id="srcPath" class="in" type="text" placeholder="Folder path (local or file share)" style="flex:1">
+        <button class="btn sm" data-act="add-source">Add source</button>
+      </div>
+      ${S.connectors.length ? `<div class="row" style="margin-top:.55rem;justify-content:space-between">
+        <span class="tiny muted">${S.connectors.length} source(s) granted</span>
+        <div class="row">
+          <button class="btn sm" data-act="run-reconcile">Run plain-code CSV check</button>
+          <div class="seg" role="group" aria-label="View presentation">
+            ${['cards', 'table', 'summary'].map(v => `<button type="button" data-act="file-view" data-v="${v}" class="${S.fileView === v ? 'on' : ''}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+      </div>` : ''}
+    </div>`;
+
+    if (S.recon) {
+      if (S.recon.findings.length) {
+        body += `<div class="callout"><strong>Plain-code discrepancy (${esc(S.recon.computedBy)}):</strong><br>${S.recon.findings.map(f => esc(f.summary)).join('<br>')}</div>`;
+      } else {
+        body += `<div class="callout ok"><strong>Plain-code check (${esc(S.recon.computedBy)}):</strong> Parsed ${S.recon.tables.length} CSV file(s), 0 numeric variances detected.</div>`;
+      }
+    }
+
+    if (S.openFile) {
+      const f = S.openFile;
+      body += `<div class="card">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(f.name)}</h3><button class="btn ghost sm" data-act="close-file">Close</button></div>
+        <div class="tiny mono muted" style="margin:.25rem 0">${esc(f.hash.slice(0, 28))}…</div>
+        ${f.kind === 'image' ? `<img src="${esc(f.dataUrl)}" alt="${esc(f.name)}" style="max-width:100%;border-radius:8px">` : `<pre class="code">${esc(f.text || '(empty)')}</pre>`}
+      </div>`;
+    }
+
+    if (S.filesList.length) {
+      if (S.fileView === 'table') {
+        body += `<div class="card" style="padding:.5rem"><table class="ft"><colgroup><col style="width:28%"><col style="width:52%"><col style="width:20%"></colgroup>
+          <thead><tr><th>Source</th><th>File</th><th>Size</th></tr></thead>
+          <tbody>${S.filesList.slice(0, 40).map((f, i) => `<tr class="click" data-act="read-file" data-idx="${i}"><td class="muted">${esc(f.sourceLabel)}</td><td title="${esc(f.rel)}">${esc(f.rel)}</td><td class="muted">${Math.max(1, Math.round(f.size / 1024))} KB</td></tr>`).join('')}</tbody>
+        </table></div>`;
+      } else if (S.fileView === 'summary') {
+        body += `<div class="card"><h3>Source Summary (Your View)</h3>
+          <p class="tiny muted">${S.filesList.length} readable file(s) across ${S.connectors.length} read-only source(s). ${S.recon ? S.recon.tables.map(t => `${esc(t.name)} (${t.rowCount} rows)`).join(' · ') : 'Click "Run plain-code CSV check" for deterministic totals.'}</p>
+        </div>`;
+      } else {
+        body += S.filesList.slice(0, 18).map((f, i) => `<div class="card" style="padding:.65rem .8rem;cursor:pointer" data-act="read-file" data-idx="${i}">
+          <div class="row" style="justify-content:space-between"><strong>${esc(f.name)}</strong><span class="badge">${esc(f.sourceLabel)}</span></div>
+          <div class="tiny muted">${esc(f.rel)} · ${Math.max(1, Math.round(f.size / 1024))} KB</div>
+        </div>`).join('');
+      }
+    }
+  } else if (S.ctxTab === 'decisions') {
+    const d = S.dec;
+    const v = S.verification;
+    body = `<div class="card">
+      <h3>Sign Team Decision (RFC-0001)</h3>
+      <input id="decQ" class="in" type="text" placeholder="What are we deciding?" value="${esc(d.question)}" style="margin-bottom:.6rem">
+      ${['a', 'b', 'c'].map(k => `<div class="opt ${d.chosen === k ? 'on' : ''}">
+        <button type="button" data-act="choose" data-k="${k}">${k}</button>
+        <input type="text" data-opt="${k}" placeholder="Option ${k}" value="${esc(d[k])}">
+      </div>`).join('')}
+      <label class="row tiny muted" style="margin:.55rem 0 .35rem;cursor:pointer">
+        <input type="checkbox" id="whChk" ${d.withhold ? 'checked' : ''} style="accent-color:var(--sage)"> Keep private rationale withheld locally (_sd commitment)
+      </label>
+      <textarea id="decR" class="in" rows="2" placeholder="Private rationale (never written to shared GROVE_DATA_DIR)…">${esc(d.rationale)}</textarea>
+      <div class="row" style="margin-top:.65rem">
+        <button class="btn primary sm" data-act="sign-dec" ${d.question && d.chosen ? '' : 'disabled'}>Approve &amp; Sign Receipt</button>
+        <button class="btn sm" data-act="verify-all">Verify All Team Packets</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:.45rem">
+        <h3 style="margin:0">Team Receipts (${v.total})</h3>
+        <span class="badge ${v.invalid ? 'bad' : 'ok'}">${v.invalid ? `${v.invalid} invalid` : `${v.valid} verified ✓`}</span>
+      </div>
+      ${v.packets.length ? `<table class="ft"><colgroup><col style="width:26%"><col style="width:42%"><col style="width:12%"><col style="width:20%"></colgroup>
+        <thead><tr><th>Tender</th><th>Question</th><th>Call</th><th>Sig</th></tr></thead>
+        <tbody>${v.packets.slice().reverse().map(p => `<tr><td title="${esc(p.tenderName)}">${esc(p.tenderName)}</td><td title="${esc(p.question)}">${esc(p.question)}</td><td class="mono">${esc(p.chosen)}</td><td><span class="badge ${p.ok ? 'ok' : 'bad'}">${p.ok ? '✓' : esc(p.code)}</span></td></tr>`).join('')}</tbody>
+      </table>` : `<p class="tiny muted">No team packets signed yet.</p>`}
+    </div>`;
+  } else if (S.ctxTab === 'redact') {
+    body = `<div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:.45rem"><h3 style="margin:0">Screenshot Redactor</h3><span class="tiny muted">${S.burned ? 'Burned-in ✓' : S.boxes.length + ' box(es)'}</span></div>
+      ${S.imgData ? `<div class="stage"><canvas id="redCanvas"></canvas></div>
+      <div class="row" style="margin-top:.55rem">
+        <button class="btn primary sm" data-act="burn-img">Burn-in Redact PNG</button>
+        <button class="btn sm" data-act="undo-box" ${S.boxes.length ? '' : 'disabled'}>Undo</button>
+        <button class="btn sm" data-act="dl-redacted" ${S.burned ? '' : 'disabled'}>Download PNG</button>
+      </div>` : `<p class="tiny muted">Paste a screenshot (Ctrl+V) or click + in the chat box to black out sensitive text locally.</p><button class="btn sm" data-act="attach-img">Choose screenshot…</button>`}
+    </div>`;
+  }
+
+  $('#ctx').innerHTML = `
+    <div class="ctx-h">
+      ${tabs.map(t => `<button class="ctx-tab ${S.ctxTab === t.id ? 'on' : ''}" data-act="ctx-tab" data-id="${t.id}">${esc(t.name)}</button>`).join('')}
+      <span class="spacer"></span>
+      <button class="btn ghost sm" data-act="close-ctx" aria-label="Close context pane">✕</button>
+    </div>
+    <div class="ctx-scroll">${body}</div>`;
+  if (S.ctxTab === 'redact' && S.imgData) drawRedactor();
+}
+
+function drawRedactor() {
+  const cv = $('#redCanvas'); if (!cv || !S.imgData) return;
+  const img = new Image();
+  img.onload = () => {
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+    for (const b of S.boxes) {
+      g.fillStyle = '#000'; g.fillRect(b.x, b.y, b.w, b.h);
+      if (!S.burned) { g.strokeStyle = '#d8a24a'; g.lineWidth = Math.max(2, cv.width / 300); g.strokeRect(b.x, b.y, b.w, b.h); }
+    }
+    if (drag) { const r = norm(drag.a, drag.b); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(r.x, r.y, r.w, r.h); }
+  };
+  img.src = S.imgData;
+}
+function norm(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) }; }
+function pt(e, cv) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+
+function openAddonsModal() {
+  $('#modalRoot').innerHTML = `<div class="scrim" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-h"><strong>Add-ons</strong><button class="btn ghost sm" data-act="close-modal">✕</button></div>
+    <div class="modal-b">
+      <p class="tiny muted" style="margin:0 0 .75rem">Turn on only the tools you want in this Grove.</p>
+      ${ADDONS.map(a => {
+        const on = S.enabledAddons.includes(a.id);
+        return `<div class="addon-item ${on ? 'on' : ''}">
+          <div><strong>${a.icon} ${esc(a.name)}</strong><div class="tiny muted" style="margin-top:.2rem">${esc(a.desc)}</div></div>
+          <div class="row" style="flex:none">
+            ${on ? `<button class="btn sm" data-act="open-addon-close" data-id="${a.id}">Open</button>` : ''}
+            <button class="btn sm ${on ? '' : 'primary'}" data-act="toggle-addon" data-id="${a.id}">${on ? 'Remove' : 'Add'}</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="modal-f"><span class="tiny muted">Plain code checks numbers; AI stays read-only.</span><button class="btn sm" data-act="close-modal">Done</button></div>
+  </div></div>`;
+}
+
+function openTendersModal() {
+  $('#modalRoot').innerHTML = `<div class="scrim" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-h"><strong>Tenders (${S.tenders.length})</strong><button class="btn ghost sm" data-act="close-modal">✕</button></div>
+    <div class="modal-b">
+      <p class="tiny muted" style="margin:0 0 .75rem">Starts with just you. Enroll collaborators or teammates anytime — each Tender signs with their own device key stored strictly on their machine.</p>
+      ${S.tenders.map(t => `<div class="addon-item ${t.id === S.localTenderId ? 'on' : ''}">
+        <div><strong>${esc(t.name)}</strong> <span class="badge">${esc(t.role)}</span>
+          <div class="tiny mono muted" style="margin-top:.2rem">${esc(t.pubKey ? t.pubKey.slice(0, 32) + '…' : 'pending public key')}</div>
+        </div>
+        ${t.id === S.localTenderId ? `<span class="badge ok">This device</span>` : ''}
+      </div>`).join('')}
+      <div class="set-sec" style="margin-top:.85rem">
+        <strong>Enroll another Tender</strong>
+        <div class="key-grid">
+          <div class="key-row"><label for="tName">Name</label><input id="tName" class="in" type="text" placeholder="e.g. Alder"></div>
+          <div class="key-row"><label for="tRole">Role</label><select id="tRole" class="in"><option value="tender">Tender (collaborator)</option><option value="auditor">Auditor (read &amp; verify)</option><option value="founder">Founder</option></select></div>
+          <div class="key-row"><label for="tPub">Public Key</label><input id="tPub" class="in mono" type="text" placeholder="ed25519:… (optional until device joins)"></div>
+        </div>
+        <div class="row" style="margin-top:.65rem"><button class="btn primary sm" data-act="add-tender">Enroll Tender</button></div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="tiny muted">Shared data: <span class="mono">${esc(S.dataDir)}</span></span><button class="btn sm" data-act="close-modal">Done</button></div>
+  </div></div>`;
+}
+
+function openSettingsModal() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  $('#modalRoot').innerHTML = `<div class="scrim" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-h"><strong>Settings</strong><button class="btn ghost sm" data-act="close-modal">✕</button></div>
+    <div class="modal-b">
+      <div class="set-sec">
+        <strong>Grove Identity &amp; Shared Storage</strong>
+        <div class="key-grid">
+          <div class="key-row"><label for="gName">Grove Name</label><input id="gName" class="in" type="text" value="${esc(S.grove.name)}"></div>
+        </div>
+        <div class="tiny muted" style="margin-top:.45rem">Shared GROVE_DATA_DIR: <span class="mono">${esc(S.dataDir)}</span> (immutable per-Tender JSON — safe on SMB file shares &amp; VMs).</div>
+      </div>
+      <div class="set-sec">
+        <div class="row" style="justify-content:space-between">
+          <div><strong>Local Compute (Ollama / LM Studio)</strong><div class="tiny muted">Auto-detected on your machine.</div></div>
+          <button class="btn sm" data-act="refresh-models">Scan local models</button>
+        </div>
+        <div class="key-grid">
+          <div class="key-row"><label for="ollamaIn">Ollama URL</label><input id="ollamaIn" class="in mono" type="text" value="${esc(S.ollamaUrl)}"></div>
+          <div class="key-row"><label for="lmsIn">LM Studio</label><input id="lmsIn" class="in mono" type="text" value="${esc(S.lmStudioUrl)}"></div>
+        </div>
+      </div>
+      <div class="set-sec">
+        <strong>Machine-Local API Keys (Never Shared)</strong>
+        <div class="tiny muted">Saved strictly in ~/.common-ground/grove-local/compute.json (never written to GROVE_DATA_DIR).</div>
+        <div class="key-grid">
+          <div class="key-row"><label for="kAnt">Anthropic</label><input id="kAnt" class="in mono" type="password" placeholder="${esc(S.keysMasked.anthropic || 'sk-ant-…')}"></div>
+          <div class="key-row"><label for="kOai">OpenAI</label><input id="kOai" class="in mono" type="password" placeholder="${esc(S.keysMasked.openai || 'sk-…')}"></div>
+          <div class="key-row"><label for="kGem">Gemini</label><input id="kGem" class="in mono" type="password" placeholder="${esc(S.keysMasked.gemini || 'AIza…')}"></div>
+          <div class="key-row"><label for="kOr">OpenRouter</label><input id="kOr" class="in mono" type="password" placeholder="${esc(S.keysMasked.openrouter || 'sk-or-…')}"></div>
+        </div>
+        <div class="row" style="margin-top:.6rem"><button class="btn primary sm" data-act="save-settings">Save Settings</button></div>
+      </div>
+      <div class="set-sec">
+        <div class="row" style="justify-content:space-between">
+          <div><strong>Appearance</strong><div class="tiny muted">Text size: ${S.scale}%</div></div>
+          <div class="row">
+            <button class="btn sm" data-act="scale-down">A−</button>
+            <button class="btn sm" data-act="scale-up">A+</button>
+            <button class="btn sm" data-act="toggle-theme">${dark ? 'Paper Light' : 'Obsidian'}</button>
+          </div>
+        </div>
+      </div>
+      <div class="set-sec">
+        <div class="tiny muted"><strong>Your machine-local Ed25519 key:</strong> <span class="mono">${esc(S.pubKey)}</span> (private key stays strictly on this machine).</div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="tiny muted">Bound to 127.0.0.1</span><button class="btn sm" data-act="close-modal">Done</button></div>
+  </div></div>`;
+}
+
+function render() { renderRail(); renderMain(); renderCtx(); }
+
+async function sendMessage(raw) {
+  const text = (raw || '').trim();
+  if (!text || S.busy) return;
+  S.busy = true; render();
+  try {
+    const res = await api('/api/chat', { method: 'POST', body: JSON.stringify({ seedId: S.activeSeedId, text, selectedModel: S.selectedModel }) });
+    const idx = S.seeds.findIndex(x => x.id === res.seed.id);
+    if (idx >= 0) S.seeds[idx] = res.seed; else S.seeds.unshift(res.seed);
+    S.activeSeedId = res.seed.id;
+    if (!S.dec.question) S.dec.question = res.seed.title;
+    if (res.context && res.context.reconcile) { S.recon = res.context.reconcile; S.filesList = res.context.files || S.filesList; S.showCtx = true; S.ctxTab = 'files'; }
+    else if (res.context && res.context.files) { S.filesList = res.context.files; S.showCtx = true; S.ctxTab = 'files'; }
+  } catch (e) { toast(e.message); }
+  finally {
+    S.busy = false; render();
+    setTimeout(() => { const f = $('#feedScroll'); if (f) f.scrollTop = f.scrollHeight; }, 20);
+  }
+}
+
+function loadImgFile(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    S.imgData = fr.result; S.boxes = []; S.burned = false;
+    if (!S.enabledAddons.includes('redact')) {
+      S.enabledAddons.push('redact');
+      await api('/api/config', { method: 'POST', body: JSON.stringify({ enabledAddons: S.enabledAddons }) }).catch(() => {});
+    }
+    S.showCtx = true; S.ctxTab = 'redact'; render(); toast('Screenshot opened in Redactor.');
+  };
+  fr.readAsDataURL(file);
+}
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const act = el.dataset.act;
+  try {
+    if (act === 'new-seed') { S.activeSeedId = null; render(); setTimeout(() => $('#blankIn') && $('#blankIn').focus(), 0); }
+    else if (act === 'sel-seed') { S.activeSeedId = el.dataset.id; render(); }
+    else if (act === 'send') { const i = $('#' + el.dataset.in); if (i) { const v = i.value; i.value = ''; await sendMessage(v); } }
+    else if (act === 'attach-img') $('#imgIn').click();
+    else if (act === 'open-addons') openAddonsModal();
+    else if (act === 'open-tenders') openTendersModal();
+    else if (act === 'add-tender') {
+      const name = ($('#tName') || {}).value || '';
+      if (!name.trim()) { toast('Enter a Tender name.'); return; }
+      const r = await api('/api/tenders', { method: 'POST', body: JSON.stringify({ name: name.trim(), role: $('#tRole').value, pubKey: $('#tPub').value.trim() }) });
+      S.tenders = r.tenders; renderRail(); openTendersModal(); toast(`Enrolled Tender: ${r.tender.name}`);
+    }
+    else if (act === 'toggle-addon') {
+      const id = el.dataset.id;
+      S.enabledAddons = S.enabledAddons.includes(id) ? S.enabledAddons.filter(x => x !== id) : [...S.enabledAddons, id];
+      await api('/api/config', { method: 'POST', body: JSON.stringify({ enabledAddons: S.enabledAddons }) });
+      if (!S.enabledAddons.includes(id) && S.ctxTab === id) S.showCtx = false;
+      render(); openAddonsModal();
+    }
+    else if (act === 'open-addon') { S.showCtx = !(S.showCtx && S.ctxTab === el.dataset.id); S.ctxTab = el.dataset.id; render(); }
+    else if (act === 'open-addon-close') { $('#modalRoot').innerHTML = ''; S.showCtx = true; S.ctxTab = el.dataset.id; render(); }
+    else if (act === 'ctx-tab') { S.ctxTab = el.dataset.id; renderCtx(); }
+    else if (act === 'close-ctx') { S.showCtx = false; render(); }
+    else if (act === 'file-view') { S.fileView = el.dataset.v; renderCtx(); }
+    else if (act === 'add-source') {
+      const p = ($('#srcPath') || {}).value || '';
+      const r = await api('/api/sources/add', { method: 'POST', body: JSON.stringify({ path: p }) });
+      S.connectors = r.connectors; S.filesList = r.files; render(); toast('Read-only shared source added.');
+    }
+    else if (act === 'read-file') {
+      const f = S.filesList[Number(el.dataset.idx)]; if (!f) return;
+      S.openFile = await api('/api/files/read', { method: 'POST', body: JSON.stringify({ sourceId: f.sourceId, rel: f.rel }) });
+      renderCtx();
+    }
+    else if (act === 'close-file') { S.openFile = null; renderCtx(); }
+    else if (act === 'run-reconcile') { S.recon = await api('/api/reconcile', { method: 'POST', body: '{}' }); renderCtx(); toast('Plain-code CSV check complete.'); }
+    else if (act === 'choose') { S.dec.chosen = el.dataset.k; renderCtx(); }
+    else if (act === 'sign-dec') {
+      const r = await api('/api/sign-decision', { method: 'POST', body: JSON.stringify({ question: S.dec.question, options: { a: S.dec.a, b: S.dec.b, c: S.dec.c }, chosen: S.dec.chosen, rationale: S.dec.rationale, withholdRationale: S.dec.withhold }) });
+      S.verification = r.verification; renderCtx(); toast('RFC-0001 team decision signed.');
+    }
+    else if (act === 'verify-all') { S.verification = await api('/api/packets/verify'); renderCtx(); toast(`Verified ${S.verification.valid}/${S.verification.total} team packets.`); }
+    else if (act === 'burn-img') { if (!S.boxes.length) { toast('Drag a black box first.'); return; } S.burned = true; renderCtx(); toast('Burn-in redaction applied.'); }
+    else if (act === 'undo-box') { S.boxes.pop(); S.burned = false; renderCtx(); }
+    else if (act === 'dl-redacted') { const cv = $('#redCanvas'); if (!cv) return; const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'redacted.png'; a.click(); }
+    else if (act === 'open-settings') openSettingsModal();
+    else if (act === 'refresh-models') { await refreshModels(); render(); openSettingsModal(); toast(`Found ${S.modelGroups.reduce((n, g) => n + g.models.length, 0)} model(s).`); }
+    else if (act === 'save-settings') {
+      const keys = {};
+      if ($('#kAnt').value.trim()) keys.anthropic = $('#kAnt').value.trim();
+      if ($('#kOai').value.trim()) keys.openai = $('#kOai').value.trim();
+      if ($('#kGem').value.trim()) keys.gemini = $('#kGem').value.trim();
+      if ($('#kOr').value.trim()) keys.openrouter = $('#kOr').value.trim();
+      await api('/api/config', { method: 'POST', body: JSON.stringify({ groveName: $('#gName').value.trim(), ollamaUrl: $('#ollamaIn').value.trim(), lmStudioUrl: $('#lmsIn').value.trim(), keys }) });
+      await refreshState(); await refreshModels(); render(); openSettingsModal(); toast('Settings saved.');
+    }
+    else if (act === 'toggle-theme') {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next; localStorage.setItem('grove.theme', next); openSettingsModal();
+    }
+    else if (act === 'scale-down' || act === 'scale-up') {
+      S.scale = Math.max(85, Math.min(150, S.scale + (act === 'scale-up' ? 5 : -5)));
+      document.documentElement.style.fontSize = S.scale + '%'; localStorage.setItem('grove.scale', String(S.scale)); openSettingsModal();
+    }
+    else if (act === 'close-modal') { if (el.classList.contains('scrim') && e.target !== el) return; $('#modalRoot').innerHTML = ''; }
+  } catch (err) { toast(err.message); }
+});
+
+document.addEventListener('change', async e => {
+  if (e.target.dataset && e.target.dataset.act === 'pick-model') {
+    const [provider, ...rest] = e.target.value.split('::');
+    S.selectedModel = { provider, model: rest.join('::') };
+    await api('/api/config', { method: 'POST', body: JSON.stringify({ selectedModel: S.selectedModel }) }).catch(() => {});
+    renderRail();
+  }
+  if (e.target.id === 'whChk') S.dec.withhold = e.target.checked;
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'decQ') S.dec.question = e.target.value;
+  else if (e.target.id === 'decR') S.dec.rationale = e.target.value;
+  else if (e.target.dataset && e.target.dataset.opt) S.dec[e.target.dataset.opt] = e.target.value;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#modalRoot').innerHTML) { $('#modalRoot').innerHTML = ''; return; }
+  if (e.key === 'Enter' && (e.target.id === 'blankIn' || e.target.id === 'dockIn')) {
+    e.preventDefault(); const v = e.target.value; e.target.value = ''; sendMessage(v);
+  }
+});
+document.addEventListener('pointerdown', e => {
+  if (e.target.id !== 'redCanvas') return;
+  const cv = e.target; cv.setPointerCapture(e.pointerId);
+  const p = pt(e, cv); drag = { a: p, b: p }; drawRedactor();
+});
+document.addEventListener('pointermove', e => { if (!drag || e.target.id !== 'redCanvas') return; drag.b = pt(e, e.target); drawRedactor(); });
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const r = norm(drag.a, drag.b); drag = null;
+  if (r.w > 6 && r.h > 6) { S.boxes.push(r); S.burned = false; renderCtx(); } else drawRedactor();
+});
+document.addEventListener('paste', e => {
+  const f = Array.from((e.clipboardData && e.clipboardData.items) || []).find(i => i.kind === 'file' && /^image\//.test(i.type));
+  if (f) { e.preventDefault(); loadImgFile(f.getAsFile()); }
+});
+$('#imgIn').addEventListener('change', e => { if (e.target.files[0]) loadImgFile(e.target.files[0]); e.target.value = ''; });
+
+(async function boot() {
+  try { await refreshState(); await refreshModels(); render(); }
+  catch (e) { toast('Failed to initialize: ' + e.message); }
+})();
+})();
+</script>
+</body>
+</html>
