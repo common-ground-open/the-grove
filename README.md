@@ -45,6 +45,15 @@ python verify.py           # Windows
 
 Verifies syntax, zero external UI URLs, loopback token + `Origin` guards, private-key isolation from `GROVE_DATA_DIR`, `realpath` path-traversal blocking, deterministic CSV reconciliation, multi-Tender Ed25519 signing, and 1-byte tamper detection.
 
+---
+
+## Common Ground Ecosystem & Docs
+
+- **Architecture & Storage Split:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (`GROVE_DATA_DIR` vs. `~/.common-ground/grove-local/`, Solo → SMB → Internal VM growth path)
+- **Security Policy & Threat Model:** [`SECURITY.md`](SECURITY.md)
+- **Personal Workspace (just me):** [`the-garden`](https://github.com/common-ground-open/the-garden) (Live Local App + [Offline Air-Gap Edition](https://common-ground-open.github.io/the-garden/))
+- **Open Wire Standard (public):** [`the-forest`](https://github.com/common-ground-open/the-forest) (`RFC-0001: grove-packet.v1`, `RFC-0002: grove-intake.v1`, conformance suites, and reference Python/Node verifiers)
+
 ## Licensing
 
 Licensed under [`Apache-2.0`](LICENSE). All sample fixtures are 100% synthetic (`example.invalid`, `TEST-NET` IPs, tree-named placeholders).
