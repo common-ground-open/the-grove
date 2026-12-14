@@ -2,6 +2,10 @@
 
 Contributions are welcome via GitHub Pull Requests. Every PR must pass `python3 verify.py` (or `python verify.py` on Windows) across Linux, macOS, and Windows.
 
+## Scope & Curation
+
+The Grove is a curated minimal reference app for shared work (`+ New seed`, `⊕ Add-ons`, `＋ Tenders`). Pull requests for **bug fixes, security hardening, accessibility, and conformance** are always welcome. Please **open an Issue before proposing new UI features or extra chrome** so the calm blank-slate design stays intact.
+
 ## Hard Contribution Rules
 
 1. **Zero external dependencies.** Node 18+ built-ins only (`app/`); Python 3.9+ stdlib only (`verify.py`).
