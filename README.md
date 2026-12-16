@@ -1,5 +1,8 @@
 # The Grove
 
+> **Consolidated into [`common-ground-open/common-ground`](https://github.com/common-ground-open/common-ground).**
+> This repository has been superseded by the single flagship **`common-ground`** repository (the same zero-dependency `stdio` + Streamable HTTP MCP server, built-in local workspace, and synthetic demo packs — now unified in plain English). Use [`common-ground-open/common-ground`](https://github.com/common-ground-open/common-ground) for all future updates.
+
 **The Grove is a zero-dependency, LLM-agnostic shared verification and decision engine — plug it into OpenCode, Open WebUI, or Claude Desktop via MCP, or run its calm built-in local workspace (`node app/server.mjs`).**
 
 *Nurture your garden (just me). Tend your grove (me & others). Steward the forest (public) — on Common Ground.*
