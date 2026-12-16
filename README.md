@@ -1,19 +1,71 @@
 # The Grove
 
-**The Grove is an open-source, LLM-agnostic shared workspace — start solo on day 1 and invite collaborators (`Tenders`) anytime, whether two friends tending a project together or a team inside an organization.**
+**The Grove is a zero-dependency, LLM-agnostic shared verification and decision engine — plug it into OpenCode, Open WebUI, or Claude Desktop via MCP, or run its calm built-in local workspace (`node app/server.mjs`).**
 
 *Nurture your garden (just me). Tend your grove (me & others). Steward the forest (public) — on Common Ground.*
 
-- **Same calm interface as [`the-garden`](https://github.com/common-ground-open/the-garden)**, with one extra sidebar button: **`＋ Tenders`**.
-- **Starts as 1 Tender (you)** and scales to a team on a **shared file server (SMB/NAS)** or an **internal VM** with zero migration (`GROVE_DATA_DIR` uses immutable per-Tender JSON files — never SQLite over SMB).
-- **Private keys stay strictly machine-local:** Your Ed25519 signing key and API keys live in `~/.common-ground/grove-local/`, never in the shared `GROVE_DATA_DIR`.
-- **Organizations control data access; you control your screen:** Read-only shared folders & CSVs stay governed by folder/Tender allow-lists, plain code checks numeric discrepancies with zero AI math, and you flip between **Cards / Table / Summary** next to your chat.
+- **Swappable AI host (MCP `stdio` + Streamable HTTP):** Plug `app/mcp.mjs` into **OpenCode** (`opencode.json`), **Claude Desktop**, **Cherry Studio**, or **Open WebUI** (`--http`) — or run the built-in zero-dep web UI (`node app/server.mjs`) with the same calm shell as [`the-garden`](https://github.com/common-ground-open/the-garden) plus **`＋ Tenders`**.
+- **Leave existing systems of record (`The Hands`) in charge:** Sit read-only between exported CSVs and shared folders; plain code catches row-level mismatches and numeric variances with **zero AI math** and exact `[row N · file.csv]` citations.
+- **AI proposes, humans sign:** Over MCP, an AI agent can reconcile data, verify team records, and stage `a / b / c` decision proposals — it can **never** read your local Ed25519 key or sign a packet.
+- **Starts as 1 Tender (you) and gets stronger with every collaborator:** Scales on a **shared file server (SMB/NAS)** or an **internal VM** with zero migration (`GROVE_DATA_DIR` uses immutable per-Tender JSON files — never SQLite over SMB). Private signing keys and API keys stay strictly machine-local in `~/.common-ground/grove-local/`.
 
 ---
 
-## Run Locally in 10 Seconds (Zero `npm install`)
+## Option 1: Plug Into OpenCode, Claude Desktop, or Open WebUI via MCP (Zero `npm install`)
 
-Requires **Node 18+**:
+Requires **Node 18+**. Clone once and point your MCP host at `app/mcp.mjs`:
+
+### OpenCode (`opencode.json`) — `stdio`
+```json
+{
+  "mcp": {
+    "the-grove": {
+      "type": "local",
+      "command": ["node", "/absolute/path/to/the-grove/app/mcp.mjs"],
+      "environment": {
+        "GROVE_DATA_DIR": "/path/to/shared-or-local/grove-data"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop / Cherry Studio — `stdio`
+```json
+{
+  "mcpServers": {
+    "the-grove": {
+      "command": "node",
+      "args": ["/absolute/path/to/the-grove/app/mcp.mjs"],
+      "env": {
+        "GROVE_DATA_DIR": "/path/to/shared-or-local/grove-data"
+      }
+    }
+  }
+}
+```
+
+### Open WebUI — Streamable HTTP (`--http`)
+Start the loopback Streamable HTTP server (optionally with a Bearer token):
+```sh
+GROVE_MCP_TOKEN=replace-with-local-secret node app/mcp.mjs --http
+```
+Then add `http://127.0.0.1:4175/mcp` in **Open WebUI → Admin → Integrations → MCP (Streamable HTTP)** with your Bearer token.
+
+### What MCP Exposes (7 Tools · 3 Resources · 2 Prompts)
+- **Plain-code verification & files:** `grove_status`, `grove_list_sources`, `grove_read_file` (`realpath`-jailed read-only), `grove_reconcile_csv` (row-level diff + numeric totals + duplicate-key warnings + Markdown citation table, 0 AI math).
+- **Multi-Tender trust:** `grove_list_tenders`, `grove_verify_packets` (deterministic `RFC-0001` Draft 0.2 Ed25519 + chain verification across all enrolled Tenders).
+- **Human-only signing boundary:** `grove_propose_decision` stages a `pending_human_approval` card with `secret-lint` checks and returns the human sign-off command:
+  ```sh
+  node app/mcp.mjs --approve <proposal-id> --choose b --rationale "Optional local-only note"
+  ```
+  *(Withheld rationales stay strictly in `~/.common-ground/grove-local/disclosures.json` and never enter `GROVE_DATA_DIR`.)*
+
+---
+
+## Option 2: Run the Built-In Local Web Workspace (Zero `npm install`)
+
+Requires **Node 18+** and shares the exact same `app/core.mjs` engine and `GROVE_DATA_DIR`:
 
 ```sh
 node app/server.mjs
@@ -43,13 +95,13 @@ python3 verify.py          # Linux / macOS
 python verify.py           # Windows
 ```
 
-Verifies syntax, zero external UI URLs, loopback token + `Origin` guards, private-key isolation from `GROVE_DATA_DIR`, `realpath` path-traversal blocking, deterministic CSV reconciliation, multi-Tender Ed25519 signing, and 1-byte tamper detection.
+Verifies syntax across `app/core.mjs`, `app/server.mjs`, `app/mcp.mjs`, and `app/ui.html`; zero external UI URLs; loopback token + `Origin` guards; Streamable HTTP Bearer auth; private-key isolation from `GROVE_DATA_DIR`; `realpath` path-traversal blocking; deterministic row-level CSV reconciliation; human-only signing boundary over MCP; multi-Tender Ed25519 signing; and 1-byte tamper detection.
 
 ---
 
 ## Common Ground Ecosystem & Docs
 
-- **Architecture & Storage Split:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (`GROVE_DATA_DIR` vs. `~/.common-ground/grove-local/`, Solo → SMB → Internal VM growth path)
+- **Architecture & Storage Split:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (`app/core.mjs` shared between MCP + web shell, `GROVE_DATA_DIR` vs. `~/.common-ground/grove-local/`, Solo → SMB → Internal VM growth path)
 - **Security Policy & Threat Model:** [`SECURITY.md`](SECURITY.md)
 - **Personal Workspace (just me):** [`the-garden`](https://github.com/common-ground-open/the-garden) (Live Local App + [Offline Air-Gap Edition](https://common-ground-open.github.io/the-garden/))
 - **Open Wire Standard (public):** [`the-forest`](https://github.com/common-ground-open/the-forest) (`RFC-0001: grove-packet.v1`, `RFC-0002: grove-intake.v1`, conformance suites, and reference Python/Node verifiers)
