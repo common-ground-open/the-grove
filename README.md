@@ -53,7 +53,8 @@ GROVE_MCP_TOKEN=replace-with-local-secret node app/mcp.mjs --http
 Then add `http://127.0.0.1:4175/mcp` in **Open WebUI → Admin → Integrations → MCP (Streamable HTTP)** with your Bearer token.
 
 ### What MCP Exposes (7 Tools · 3 Resources · 2 Prompts)
-- **Plain-code verification & files:** `grove_status`, `grove_list_sources`, `grove_read_file` (`realpath`-jailed read-only), `grove_reconcile_csv` (row-level diff + numeric totals + duplicate-key warnings + Markdown citation table, 0 AI math).
+- **Plain-code verification & files:** `grove_status`, `grove_list_sources`, `grove_read_file` (`realpath`-jailed read-only), `grove_reconcile_csv` (row-level diff + integer-cents cost/annualized variance + duplicate-key warnings + Markdown citation table, 0 AI math).
+- **Ready-to-run 60-second demos:** [`examples/renewal-seat-leak/`](examples/README.md) (catches ghost/offboarded/duplicate SaaS seats with annualized cost impact) and [`examples/itsm-inventory-drift/`](examples/README.md) (catches ITSM vs. inventory drift without touching either system of record).
 - **Multi-Tender trust:** `grove_list_tenders`, `grove_verify_packets` (deterministic `RFC-0001` Draft 0.2 Ed25519 + chain verification across all enrolled Tenders).
 - **Human-only signing boundary:** `grove_propose_decision` stages a `pending_human_approval` card with `secret-lint` checks and returns the human sign-off command:
   ```sh

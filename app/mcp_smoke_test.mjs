@@ -148,18 +148,44 @@ try {
   assert.equal(sc.duplicateKeys.left.length, 1);
   assert.ok(recon.result.content[0].text.includes('[row 2 · inventory.csv]'));
 
-  // 4. Inline CSV reconciliation mode (zero-setup demo)
-  const inlineRecon = await client.request('tools/call', {
+  // 4. Built-in synthetic demo packs (renewal-seat-leak integer-cents cost math + itsm-inventory-drift)
+  const exDir = path.resolve(__dirname, '..', 'examples');
+  const leakRecon = await client.request('tools/call', {
     name: 'grove_reconcile_csv',
     arguments: {
-      leftCsv: 'sku,qty\nX1,10\nX2,5\n',
-      rightCsv: 'sku,qty\nX1,12\nX2,5\n',
-      leftName: 'itsm.csv',
-      rightName: 'billing.csv'
+      leftCsv: fs.readFileSync(path.join(exDir, 'renewal-seat-leak', 'identity-active.csv'), 'utf8'),
+      leftName: 'identity-active.csv',
+      rightCsv: fs.readFileSync(path.join(exDir, 'renewal-seat-leak', 'vendor-billing.csv'), 'utf8'),
+      rightName: 'vendor-billing.csv',
+      keyColumn: 'Account'
     }
   });
-  assert.equal(inlineRecon.result.structuredContent.fieldMismatches.length, 1);
-  assert.equal(inlineRecon.result.structuredContent.exactMatches, 1);
+  const lsc = leakRecon.result.structuredContent;
+  assert.equal(lsc.exactMatches, 4);
+  assert.equal(lsc.fieldMismatches.length, 2);
+  assert.equal(lsc.onlyInRight.length, 3);
+  assert.equal(lsc.duplicateKeys.right.length, 1);
+  assert.equal(lsc.costImpact.flaggedItems, 6);
+  assert.equal(lsc.costImpact.totalPeriodCents, 27000);
+  assert.equal(lsc.costImpact.annualizedCents, 324000);
+  assert.equal(lsc.costImpact.annualizedFormatted, '$3,240.00');
+  assert.ok(leakRecon.result.content[0].text.includes('$3,240.00/yr annualized'));
+
+  const driftRecon = await client.request('tools/call', {
+    name: 'grove_reconcile_csv',
+    arguments: {
+      leftCsv: fs.readFileSync(path.join(exDir, 'itsm-inventory-drift', 'itsm-offboarding.csv'), 'utf8'),
+      leftName: 'itsm-offboarding.csv',
+      rightCsv: fs.readFileSync(path.join(exDir, 'itsm-inventory-drift', 'inventory-assigned.csv'), 'utf8'),
+      rightName: 'inventory-assigned.csv',
+      keyColumn: 'Asset ID'
+    }
+  });
+  const dsc = driftRecon.result.structuredContent;
+  assert.equal(dsc.exactMatches, 1);
+  assert.equal(dsc.fieldMismatches.length, 3);
+  assert.equal(dsc.onlyInLeft.length, 1);
+  assert.equal(dsc.onlyInRight.length, 1);
 
   // 5. AI can ONLY stage decision proposals — NEVER sign RFC-0001 packets directly
   const staged = await client.request('tools/call', {

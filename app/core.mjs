@@ -211,6 +211,34 @@ function pickKeyColumn(leftHeaders, rightHeaders, requestedKey) {
   return preferred || shared[0];
 }
 
+function parseMoneyCents(val) {
+  const cleaned = String(val ?? '').replace(/[$,\s]/g, '');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  return Math.round(Number(cleaned) * 100);
+}
+
+function fmtUsd(cents) {
+  const neg = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  return `${neg}$${(abs / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function detectCostColumn(headers) {
+  for (const h of headers) {
+    const n = normHeader(h);
+    if (/^(monthly_cost|cost_per_month|monthly_usd|price_monthly|unit_monthly_cost)$/.test(n)) {
+      return { header: h, period: 'monthly' };
+    }
+    if (/^(annual_cost|cost_per_year|annual_usd|price_annual)$/.test(n)) {
+      return { header: h, period: 'annual' };
+    }
+    if (/^(unit_cost|cost_usd|price|cost)$/.test(n)) {
+      return { header: h, period: 'unit' };
+    }
+  }
+  return null;
+}
+
 export function reconcileCsvPair(leftFile, rightFile, options = {}) {
   const summary = summarizeCsvFiles([leftFile, rightFile]);
   const left = parseCsv(leftFile.text);
@@ -227,6 +255,7 @@ export function reconcileCsvPair(leftFile, rightFile, options = {}) {
     onlyInRight: [],
     fieldMismatches: [],
     duplicateKeys: { left: [], right: [] },
+    costImpact: null,
     computedBy: 'plain-code (0 AI calls)'
   };
 
@@ -241,7 +270,7 @@ export function reconcileCsvPair(leftFile, rightFile, options = {}) {
       const k = String(r[keyCol] ?? '').trim();
       if (!k) continue;
       if (map.has(k)) {
-        dupList.push({ key: k, rows: [map.get(k).__row, r.__row] });
+        dupList.push({ key: k, rows: [map.get(k).__row, r.__row], duplicateRow: r });
       } else {
         map.set(k, r);
       }
@@ -267,9 +296,22 @@ export function reconcileCsvPair(leftFile, rightFile, options = {}) {
     return false;
   };
 
+  const rightCost = detectCostColumn(right.headers);
+  const leftCost = detectCostColumn(left.headers);
+  const costSpec = rightCost ? { side: 'right', ...rightCost } : (leftCost ? { side: 'left', ...leftCost } : null);
+  let onlyInCostCents = 0;
+  let mismatchCostCents = 0;
+  let dupCostCents = 0;
+  let flaggedCostItems = 0;
+
   for (const [key, lRow] of leftMap.entries()) {
     if (!rightMap.has(key)) {
-      result.onlyInLeft.push({ key, row: lRow.__row, citation: `[row ${lRow.__row} · ${leftFile.name}]` });
+      const entry = { key, row: lRow.__row, citation: `[row ${lRow.__row} · ${leftFile.name}]` };
+      if (costSpec && costSpec.side === 'left') {
+        const c = parseMoneyCents(lRow[costSpec.header]);
+        if (c !== null) { onlyInCostCents += c; flaggedCostItems++; entry.costCents = c; }
+      }
+      result.onlyInLeft.push(entry);
       continue;
     }
     const rRow = rightMap.get(key);
@@ -280,13 +322,19 @@ export function reconcileCsvPair(leftFile, rightFile, options = {}) {
       }
     }
     if (diffs.length) {
-      result.fieldMismatches.push({
+      const mEntry = {
         key,
         leftRow: lRow.__row,
         rightRow: rRow.__row,
         citations: [`[row ${lRow.__row} · ${leftFile.name}]`, `[row ${rRow.__row} · ${rightFile.name}]`],
         diffs
-      });
+      };
+      if (costSpec) {
+        const rowSrc = costSpec.side === 'right' ? rRow : lRow;
+        const c = parseMoneyCents(rowSrc[costSpec.header]);
+        if (c !== null) { mismatchCostCents += c; flaggedCostItems++; mEntry.costCents = c; }
+      }
+      result.fieldMismatches.push(mEntry);
     } else {
       result.exactMatches++;
     }
@@ -294,8 +342,44 @@ export function reconcileCsvPair(leftFile, rightFile, options = {}) {
 
   for (const [key, rRow] of rightMap.entries()) {
     if (!leftMap.has(key)) {
-      result.onlyInRight.push({ key, row: rRow.__row, citation: `[row ${rRow.__row} · ${rightFile.name}]` });
+      const entry = { key, row: rRow.__row, citation: `[row ${rRow.__row} · ${rightFile.name}]` };
+      if (costSpec && costSpec.side === 'right') {
+        const c = parseMoneyCents(rRow[costSpec.header]);
+        if (c !== null) { onlyInCostCents += c; flaggedCostItems++; entry.costCents = c; }
+      }
+      result.onlyInRight.push(entry);
     }
+  }
+
+  if (costSpec) {
+    const dupSource = costSpec.side === 'right' ? result.duplicateKeys.right : result.duplicateKeys.left;
+    for (const d of dupSource) {
+      const c = parseMoneyCents(d.duplicateRow[costSpec.header]);
+      if (c !== null) { dupCostCents += c; flaggedCostItems++; }
+    }
+  }
+  // Strip raw row object from duplicateKeys output
+  result.duplicateKeys.left = result.duplicateKeys.left.map(({ key, rows }) => ({ key, rows }));
+  result.duplicateKeys.right = result.duplicateKeys.right.map(({ key, rows }) => ({ key, rows }));
+
+  if (costSpec && flaggedCostItems > 0) {
+    const totalPeriodCents = onlyInCostCents + mismatchCostCents + dupCostCents;
+    const annualCents = costSpec.period === 'monthly' ? totalPeriodCents * 12
+      : costSpec.period === 'annual' ? totalPeriodCents : null;
+    result.costImpact = {
+      column: costSpec.header,
+      side: costSpec.side,
+      period: costSpec.period,
+      flaggedItems: flaggedCostItems,
+      onlyInSideCents: onlyInCostCents,
+      mismatchCents: mismatchCostCents,
+      duplicateCents: dupCostCents,
+      totalPeriodCents,
+      totalPeriodFormatted: fmtUsd(totalPeriodCents),
+      annualizedCents: annualCents,
+      annualizedFormatted: annualCents !== null ? fmtUsd(annualCents) : null,
+      basis: 'plain-code integer cents (0 AI calls)'
+    };
   }
 
   result.markdown = formatReconcileMarkdown(result);
@@ -314,6 +398,16 @@ function formatReconcileMarkdown(r) {
   ];
   if (r.keyColumn) {
     lines.push(`- **Join key:** \`${r.keyColumn.left}\` · **Exact matches:** ${r.exactMatches} · **Field mismatches:** ${r.fieldMismatches.length} · **Only in left:** ${r.onlyInLeft.length} · **Only in right:** ${r.onlyInRight.length}`);
+  }
+  if (r.costImpact) {
+    const ci = r.costImpact;
+    const perLabel = ci.period === 'monthly' ? '/mo' : ci.period === 'annual' ? '/yr' : '';
+    const annText = ci.annualizedFormatted ? ` (**${ci.annualizedFormatted}/yr annualized**)` : '';
+    lines.push('', '#### Flagged Cost Impact (Plain Code — Integer Cents)');
+    lines.push(`- **${ci.flaggedItems} flagged item(s)** using \`${ci.column}\`: **${ci.totalPeriodFormatted}${perLabel}**${annText}`);
+    if (ci.onlyInSideCents) lines.push(`  - Unmatched rows: ${fmtUsd(ci.onlyInSideCents)}${perLabel}`);
+    if (ci.mismatchCents) lines.push(`  - Field/status mismatches: ${fmtUsd(ci.mismatchCents)}${perLabel}`);
+    if (ci.duplicateCents) lines.push(`  - Duplicate key rows: ${fmtUsd(ci.duplicateCents)}${perLabel}`);
   }
   if (r.numericSummary.findings.length) {
     lines.push('', '#### Numeric Totals Variance');
