@@ -53,7 +53,7 @@ def main() -> int:
         raise SystemExit("ERROR: `node` (18+) not found on PATH.")
 
     app_dir = ROOT / "app"
-    for name in ("server.mjs", "smoke_test.mjs"):
+    for name in ("core.mjs", "server.mjs", "mcp.mjs", "smoke_test.mjs", "mcp_smoke_test.mjs"):
         fp = app_dir / name
         if not fp.is_file():
             raise SystemExit(f"FAILED: missing app/{name}")
@@ -87,7 +87,10 @@ def main() -> int:
     if subprocess.run([node, str(app_dir / "smoke_test.mjs")]).returncode != 0:
         raise SystemExit("FAILED: app/smoke_test.mjs failed")
 
-    print("OK: app/server.mjs + app/ui.html + app/smoke_test.mjs verified (0 external deps, 0 external UI URLs)")
+    if subprocess.run([node, str(app_dir / "mcp_smoke_test.mjs")]).returncode != 0:
+        raise SystemExit("FAILED: app/mcp_smoke_test.mjs failed")
+
+    print("OK: app/core.mjs + app/server.mjs + app/mcp.mjs + app/ui.html verified (0 external deps, 0 external UI URLs)")
     print("ALL THE GROVE CHECKS OK")
     return 0
 

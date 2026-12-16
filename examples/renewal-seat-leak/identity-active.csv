@@ -1,0 +1,7 @@
+Account,Department,Status
+alder@example.invalid,Engineering,Active
+birch@example.invalid,Operations,Active
+cedar@example.invalid,Finance,Active
+hazel@example.invalid,Engineering,Active
+maple@example.invalid,Operations,Inactive
+willow@example.invalid,Support,Inactive

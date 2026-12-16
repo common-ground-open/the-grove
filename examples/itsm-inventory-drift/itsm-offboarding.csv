@@ -1,0 +1,6 @@
+Asset ID,Ticket ID,Assignee,State
+AST-1001,TKT-401,alder@example.invalid,Active
+AST-1002,TKT-402,birch@example.invalid,Active
+AST-1003,TKT-403,maple@example.invalid,Offboarded
+AST-1004,TKT-404,willow@example.invalid,Offboarded
+AST-1005,TKT-405,rowan@example.invalid,Offboarded
